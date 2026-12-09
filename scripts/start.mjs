@@ -1,3 +1,4 @@
+// Open de gebouwde site op een lokaal adres
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";

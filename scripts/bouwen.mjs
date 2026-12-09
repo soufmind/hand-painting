@@ -1,3 +1,4 @@
+// Verzamel de pagina en de bestanden voor handherkenning in dist
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 

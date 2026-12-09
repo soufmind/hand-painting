@@ -1,3 +1,4 @@
+// Vraag de webcam aan en laad het model voor handherkenning
 let modelOpPagina;
 
 export async function maakHandModel(gebruikGPU = true) {

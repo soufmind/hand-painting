@@ -1,7 +1,8 @@
+// Zoek de handpunten buiten het scherm om de site snel te houden
 let maakHandModel;
 let herkenning;
 
-// MediaPipe laadt zijn WASM met importScripts in deze klassieke worker
+// MediaPipe laadt hier de bestanden die nodig zijn om een hand te herkennen
 self.onmessage = async ({ data }) => {
   if (data.soort === "start") {
     try {

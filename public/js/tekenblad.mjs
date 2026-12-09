@@ -1,3 +1,4 @@
+// Teken lijnen, maak wijzigingen ongedaan en bewaar het blad
 export function maakTekenblad(canvas, bijWijziging) {
   const penseel = canvas.getContext("2d");
   const geschiedenis = [];

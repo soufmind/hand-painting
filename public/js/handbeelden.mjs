@@ -1,3 +1,4 @@
+// Stuur nieuwe camerabeelden naar de handherkenning
 import { laadReserveModel } from "./camera.mjs";
 import { maakTeller, meetBreedte } from "./tempo.mjs";
 
@@ -108,6 +109,7 @@ export function startHandbeelden(video, ontvangst, foutMelding, tempoMelding) {
     }
   }
 
+  // Gebruik herkenning op de pagina als de aparte verwerking niet werkt
   async function startReserve() {
     clearTimeout(wachtOpWorker);
     worker?.terminate();
@@ -135,6 +137,7 @@ export function startHandbeelden(video, ontvangst, foutMelding, tempoMelding) {
     if (typeof Worker !== "function" || typeof createImageBitmap !== "function") {
       startReserve();
     } else {
+      // Laat de aparte verwerking draaien zodat de pen kan blijven bewegen
       worker = new Worker(new URL("./herkenner.js", import.meta.url));
       bezig = true;
       worker.onerror = () => { if (!gestopt) startReserve(); };

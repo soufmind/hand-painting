@@ -1,3 +1,4 @@
+// Meet het aantal beelden per seconde en maak de penbeweging vloeiend
 // Meet hoeveel echte beelden in een tijdvak binnenkwamen
 export function maakTeller(startTijd) {
   let begin = startTijd;

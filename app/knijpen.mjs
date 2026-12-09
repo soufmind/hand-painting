@@ -1,3 +1,4 @@
+// Meet de vingers en reken uit waar de pen hoort te staan
 // Meet de afstand met dezelfde schaal voor beide kanten van het camerabeeld
 function afstand(a, b, verhouding) {
   return Math.hypot((a.x - b.x) * verhouding, a.y - b.y);
@@ -58,4 +59,19 @@ export function handWasNetInBeeld(laatstGezien, nu) {
 
 export function handSprong(vorig, nieuw) {
   return Boolean(vorig && Math.hypot(nieuw.x - vorig.x, nieuw.y - vorig.y) > 0.2);
+}
+
+export function plekTijdensKnijpen(lijn, vinger) {
+  const dx = vinger.x - lijn.startVinger.x;
+  const dy = vinger.y - lijn.startVinger.y;
+
+  // De pen blijft staan tot de wijsvinger echt beweegt
+  if (Math.hypot(dx, dy) >= 0.016) lijn.beweegt = true;
+  if (!lijn.beweegt) return lijn.startPlek;
+
+  // Meet vanaf de knijp zodat de beweging van het knijpen niet meetelt
+  return {
+    x: begrens(lijn.startPlek.x + dx),
+    y: begrens(lijn.startPlek.y + dy),
+  };
 }

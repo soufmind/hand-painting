@@ -1,4 +1,5 @@
-import { leesVingers, volgVinger, handWasNetInBeeld, handSprong } from "../app/knijpen.mjs";
+// Verbind de knoppen en de handherkenning met het tekenblad
+import { leesVingers, volgVinger, handSprong, plekTijdensKnijpen } from "../app/knijpen.mjs";
 import { vraagCamera, stopStream } from "./camera.mjs";
 import { startHandbeelden } from "./handbeelden.mjs";
 import { maakTeller, vloeiendePlek } from "./tempo.mjs";
@@ -12,9 +13,12 @@ const aanwijzer = zoek("aanwijzer");
 const kleuren = document.querySelectorAll("[data-kleur]");
 const dikte = zoek("dikte");
 
+// Instellingen van de pen en de muis
 let kleur = "#192b3a";
 let gum = false;
 let muis = null;
+
+// De camera en de teller voor het scherm
 let stream = null;
 let cameraAan = false;
 let cameraLaden = false;
@@ -23,14 +27,19 @@ let stopBeelden = null;
 let tekenFrame = 0;
 let schermTeller;
 let vorigeSchermTijd = 0;
+
+// De plek van de pen en de laatste meting van de hand
 let tekenPunt = null;
 let gewenstePlek = null;
 let laatstGevolgd = -Infinity;
-let vorigPunt = null;
 let vorigeHandMeting = null;
 let vingersDicht = false;
-let klaarOmTeTekenen = false;
-let tekenMetHand = false;
+let wachtOpLoslaten = false;
+let eersteHandMeting = null;
+let handlijn = null;
+
+const wachtOpHand = 450;
+const pauzeVoorNieuweLijn = 180;
 
 const blad = maakTekenblad(canvas, (heeftInkt, kanOngedaan) => {
   zoek("leeg").hidden = heeftInkt;
@@ -59,10 +68,12 @@ zoek("gum").onclick = () => kiesGum(true);
 zoek("bewaar").onclick = () => blad.bewaar();
 zoek("ongedaan").onclick = () => {
   stopHandlijn();
+  wachtOpLoslaten = vingersDicht;
   blad.ongedaan();
 };
 zoek("wissen").onclick = () => {
   stopHandlijn();
+  wachtOpLoslaten = vingersDicht;
   blad.wis();
 };
 dikte.oninput = () => {
@@ -94,7 +105,7 @@ function muisPunt(event) {
 canvas.onpointerdown = (event) => {
   if (event.button !== 0 || muis !== null) return;
   stopHandlijn();
-  klaarOmTeTekenen = false;
+  wachtOpLoslaten = vingersDicht;
   aanwijzer.hidden = true;
   muis = event.pointerId;
   canvas.setPointerCapture(muis);
@@ -116,16 +127,18 @@ canvas.onpointercancel = stopMuis;
 canvas.onlostpointercapture = stopMuis;
 
 function stopHandlijn() {
-  if (tekenMetHand) blad.stop();
-  tekenMetHand = false;
-  klaarOmTeTekenen = false;
+  if (handlijn) blad.stop();
+  handlijn = null;
+}
+
+function vergeetPenPlek() {
+  tekenPunt = null;
+  gewenstePlek = null;
 }
 
 function vergeetHand() {
   stopHandlijn();
-  vorigPunt = null;
-  tekenPunt = null;
-  gewenstePlek = null;
+  vergeetPenPlek();
   vorigeHandMeting = null;
   vingersDicht = false;
   aanwijzer.hidden = true;
@@ -147,6 +160,8 @@ function sluitCamera(tekst) {
   zoek("camera-leeg").hidden = false;
   camera.textContent = "Camera starten";
   vergeetHand();
+  eersteHandMeting = null;
+  wachtOpLoslaten = false;
   if (tekst) zeg(tekst);
 }
 
@@ -183,23 +198,31 @@ camera.onclick = async () => {
     videobaan?.addEventListener("ended", () => {
       if (sessie === cameraSessie) sluitCamera("De camera is gestopt.");
     }, { once: true });
+    // Speel de webcam af zodra de browser toestemming geeft
     video.srcObject = beeld;
     await video.play();
     if (sessie !== cameraSessie) return;
 
     video.hidden = false;
     zoek("camera-leeg").hidden = true;
-    zeg("MediaPipe wordt geladen.");
-    herkenning = await laadHerkenning();
-    if (sessie !== cameraSessie) return;
-
     cameraAan = true;
     cameraLaden = false;
-    vorigeVideoTijd = -1;
-    vorigeMeting = laatstGevolgd = -Infinity;
+    laatstGevolgd = -Infinity;
+    vorigeSchermTijd = performance.now();
+    schermTeller = maakTeller(vorigeSchermTijd);
     camera.textContent = "Camera stoppen";
-    zeg("Houd één hand in beeld en houd duim en wijsvinger uit elkaar.");
-    requestAnimationFrame((nu) => volgHand(nu, sessie));
+    zeg("Handherkenning wordt geladen.");
+
+    // De camera geeft beelden door aan de handherkenning
+    stopBeelden = startHandbeelden(video, verwerkHand, (fout) => {
+      if (sessie === cameraSessie) sluitCamera(cameraFout(fout));
+    }, (cameraFps, handFps, motor) => {
+      const tempo = zoek("tempo");
+      const schermFps = schermTeller.lees(performance.now());
+      tempo.textContent = `Camera ${cameraFps} · Hand ${handFps} · Scherm ${schermFps} fps${motor ? " · " + motor : ""}`;
+      tempo.hidden = false;
+    });
+    tekenFrame = requestAnimationFrame(tekenScherm);
   } catch (fout) {
     if (sessie === cameraSessie) sluitCamera(cameraFout(fout));
   }
@@ -207,58 +230,79 @@ camera.onclick = async () => {
 
 window.addEventListener("pagehide", () => sluitCamera());
 
+// Meld pas dat de hand weg is als meerdere beelden zijn gemist
+function toonHandStatus(nu) {
+  if (eersteHandMeting === null) return;
+  const gezien = Math.max(laatstGevolgd, eersteHandMeting);
+  if (nu - gezien < wachtOpHand) return;
+  vergeetHand();
+  zeg("Geen hand in beeld. Houd één hand voor de camera.");
+}
+
 function verwerkHand(punten, nu) {
-  const kortGemist = handWasNetInBeeld(laatstGevolgd, nu);
-  const meting = leesVingers(punten, video.videoWidth / video.videoHeight, kortGemist && vingersDicht);
+  eersteHandMeting ??= nu;
+  const pauze = nu - laatstGevolgd;
+  const meting = leesVingers(punten, video.videoWidth / video.videoHeight, pauze < wachtOpHand && vingersDicht);
 
   if (!meting) {
-    if (!kortGemist) {
-      vergeetHand();
-      zeg("Geen hand in beeld. Houd één hand voor de camera.");
-    }
+    toonHandStatus(nu);
     return;
   }
 
-  if (!kortGemist || handSprong(vorigeHandMeting, meting)) vergeetHand();
-  const tijd = kortGemist ? nu - laatstGevolgd : 33;
+  // Verbind geen punten aan weerszijden van een lange pauze of grote sprong
+  if (pauze >= pauzeVoorNieuweLijn || handSprong(vorigeHandMeting, meting)) {
+    stopHandlijn();
+    vergeetPenPlek();
+  }
+
   laatstGevolgd = nu;
-  gewenstePlek = volgVinger(vorigPunt, meting, tijd);
-  vorigPunt = gewenstePlek;
   vorigeHandMeting = meting;
   vingersDicht = meting.dicht;
 
-  if (muis !== null) return;
+  if (!vingersDicht) wachtOpLoslaten = false;
+  if (muis !== null) {
+    if (vingersDicht) wachtOpLoslaten = true;
+    return;
+  }
+
   if (!vingersDicht) {
     stopHandlijn();
-    klaarOmTeTekenen = true;
     zeg("Knijp met duim en wijsvinger om te tekenen.");
-  } else if (klaarOmTeTekenen && !tekenMetHand) {
-    // De lijn begint waar de aanwijzer nu staat
-    blad.begin(naarBlad(tekenPunt ?? gewenstePlek), penInstelling());
-    tekenMetHand = true;
-    zeg("Je tekent. Laat je vingers los om te stoppen.");
-  } else if (!tekenMetHand) {
+  } else if (wachtOpLoslaten) {
     zeg("Haal duim en wijsvinger uit elkaar om een nieuwe lijn te beginnen.");
+  } else {
+    if (!handlijn) {
+      const startPlek = tekenPunt ?? { x: meting.x, y: meting.y };
+      handlijn = { startPlek, startVinger: meting, beweegt: false };
+      blad.begin(naarBlad(startPlek), penInstelling());
+    }
+    zeg("Je tekent. Laat je vingers los om te stoppen.");
+  }
+
+  const doel = handlijn ? plekTijdensKnijpen(handlijn, meting) : meting;
+  if (handlijn && !handlijn.beweegt) {
+    gewenstePlek = doel;
+  } else {
+    gewenstePlek = volgVinger(gewenstePlek, doel, pauze);
   }
 }
 
+// Laat de pen vloeiend naar de laatst gemeten plek bewegen
 function tekenScherm(nu) {
   if (!cameraAan) return;
   schermTeller.tel();
   const tijd = nu - vorigeSchermTijd;
   vorigeSchermTijd = nu;
 
+  toonHandStatus(nu);
   if (gewenstePlek && muis === null) {
-    if (!handWasNetInBeeld(laatstGevolgd, nu)) {
-      vergeetHand();
-      zeg("Je hand is even uit beeld. De lijn is gestopt.");
-    } else {
-      tekenPunt = vloeiendePlek(tekenPunt, gewenstePlek, tijd);
-      aanwijzer.style.left = tekenPunt.x * 100 + "%";
-      aanwijzer.style.top = tekenPunt.y * 100 + "%";
-      aanwijzer.hidden = false;
-      aanwijzer.dataset.tekent = String(tekenMetHand);
-      if (tekenMetHand) blad.verder(naarBlad(tekenPunt));
+    tekenPunt = vloeiendePlek(tekenPunt, gewenstePlek, tijd);
+    aanwijzer.style.left = tekenPunt.x * 100 + "%";
+    aanwijzer.style.top = tekenPunt.y * 100 + "%";
+    aanwijzer.hidden = false;
+    aanwijzer.dataset.tekent = String(handlijn !== null);
+    if (handlijn && nu - laatstGevolgd < pauzeVoorNieuweLijn) {
+      blad.verder(naarBlad(tekenPunt));
     }
   }
 
