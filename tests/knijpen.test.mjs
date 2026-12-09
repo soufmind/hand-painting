@@ -42,7 +42,7 @@ test("Ontbrekende punten en een ongeldige maat tellen niet mee", () => {
   assert.equal(leesVingers(hand(0.04), 0, false), null);
 });
 
-test("De aanwijzer volgt rustig en springt niet in ��n keer naar de nieuwe plek", () => {
+test("De aanwijzer volgt rustig en springt niet in één keer naar de nieuwe plek", () => {
   assert.deepEqual(volgVinger(null, { x: 1, y: 1 }), { x: 1, y: 1 });
   const punt = volgVinger({ x: 0, y: 0 }, { x: 1, y: 1 });
   assert.ok(punt.x > 0.5 && punt.x < 1);
@@ -70,4 +70,29 @@ test("Een gemist beeld houdt de lijn kort vast en een grote sprong begint opnieu
   assert.equal(handWasNetInBeeld(200, 310), false);
   assert.equal(handSprong({ x: 0.1, y: 0.1 }, { x: 0.12, y: 0.1 }), false);
   assert.equal(handSprong({ x: 0.1, y: 0.1 }, { x: 0.6, y: 0.1 }), true);
+});
+
+test("FPS is het aantal gemeten beelden per seconde", async () => {
+  const { maakTeller } = await import("../public/js/tempo.mjs");
+  const teller = maakTeller(0);
+  teller.tel(30);
+  assert.equal(teller.lees(1000), 30);
+  teller.tel(20);
+  assert.equal(teller.lees(2000), 20);
+  assert.equal(teller.lees(3000), 0);
+});
+
+test("De resolutie gaat alleen omlaag als het meten te lang duurt", async () => {
+  const { meetBreedte } = await import("../public/js/tempo.mjs");
+  assert.equal(meetBreedte(480, 18), 480);
+  assert.equal(meetBreedte(480, 34), 408);
+  assert.equal(meetBreedte(321, 50), 320);
+});
+
+test("Het scherm tekent tussen twee metingen door zonder voorbij de vinger te gaan", async () => {
+  const { vloeiendePlek } = await import("../public/js/tempo.mjs");
+  const doel = { x: 1, y: 1 };
+  const eerste = vloeiendePlek({ x: 0, y: 0 }, doel, 16);
+  const tweede = vloeiendePlek(eerste, doel, 16);
+  assert.ok(eerste.x > 0 && tweede.x > eerste.x && tweede.x < 1);
 });

@@ -30,8 +30,12 @@ Open [localhost:8010](http://localhost:8010). Klik op **Camera starten** als je 
 
 Draai `npm test` om de tests te starten.
 
+## Vloeiend tekenen
+
+MediaPipe rekent waar mogelijk in een aparte worker en probeert de GPU eerst. Als die route niet werkt gebruikt Luchtinkt een reservepad. De camera wordt gevraagd om 30 beelden per seconde. Op een druk apparaat worden oude beelden niet in een rij gezet. Het tekenblad werkt de aanwijzer bij op het tempo van het scherm. Naast de camera zie je het gemeten tempo van de camera, de handherkenning en het scherm. De drie waarden kunnen verschillen.
+
 ## Bronnen en privacy
 
-Handherkenning gebruikt [MediaPipe Hand Landmarker van Google](https://github.com/google-ai-edge/mediapipe). Tijdens het bouwen wordt het offici�le model opgehaald en gecontroleerd. De eigen sitecode is met AI-hulp gemaakt.
+Handherkenning gebruikt [MediaPipe Hand Landmarker van Google](https://github.com/google-ai-edge/mediapipe). Tijdens het bouwen wordt het officiële model opgehaald en gecontroleerd. De eigen sitecode is met AI-hulp gemaakt.
 
 De browser verwerkt het camerabeeld op je eigen apparaat. De site verstuurt of bewaart geen webcamframes. Tekeningen blijven in de geopende pagina tenzij je ze als PNG downloadt.
