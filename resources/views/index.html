@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Teken in de lucht met je hand en maak er een tekening van.">
+  <meta name="theme-color" content="#f2f1e9">
+  <title>Luchtinkt</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/bediening.mjs"></script>
+</head>
+<body>
+  <main>
+    <header class="boven">
+      <div>
+        <p class="label">Digitaal schetsboek</p>
+        <h1>Luchtinkt<span aria-hidden="true">.</span></h1>
+        <p>Wijs met je wijsvinger. Knijp met je duim om te tekenen.</p>
+      </div>
+      <button id="bewaar" class="belangrijk" type="button" disabled>Bewaar als PNG</button>
+    </header>
+
+    <div class="atelier">
+      <section class="blad" aria-label="Tekentafel">
+        <div class="gereedschap">
+          <div class="knoppen" aria-label="Gereedschap">
+            <button type="button" id="pen" aria-pressed="true">Pen</button>
+            <button type="button" id="gum" aria-pressed="false">Gum</button>
+          </div>
+          <div class="kleuren" aria-label="Inktkleuren">
+            <button class="kleur nachtblauw" type="button" data-kleur="#192b3a" aria-label="Nachtblauw" aria-pressed="true"></button>
+            <button class="kleur roest" type="button" data-kleur="#af492c" aria-label="Roestrood" aria-pressed="false"></button>
+            <button class="kleur mos" type="button" data-kleur="#426549" aria-label="Mosgroen" aria-pressed="false"></button>
+            <button class="kleur violet" type="button" data-kleur="#634c9a" aria-label="Violet" aria-pressed="false"></button>
+          </div>
+          <label class="dikte" for="dikte">Dikte <input id="dikte" type="range" min="2" max="30" value="8"><output id="dikte-waarde" for="dikte">8 px</output></label>
+        </div>
+
+        <div class="papier">
+          <canvas id="tekening" width="1200" height="800" aria-label="Tekenblad"></canvas>
+          <p id="leeg" class="leeg">Je eerste lijn begint hier</p>
+          <span id="aanwijzer" class="aanwijzer" aria-hidden="true" hidden></span>
+        </div>
+
+        <div class="onder">
+          <span>1200 � 800</span>
+          <div class="knoppen">
+            <button type="button" id="ongedaan" disabled>Ongedaan maken</button>
+            <button type="button" id="wissen" disabled>Nieuw blad</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="uitleg" aria-label="Handbediening">
+        <p class="label">Invoer</p>
+        <h2>Jouw hand is de pen</h2>
+        <div class="webcam">
+          <video id="video" muted playsinline aria-label="Je gespiegelde camerabeeld" hidden></video>
+          <p id="camera-leeg">Camera staat uit</p>
+        </div>
+        <button id="camera" class="belangrijk camera" type="button">Camera starten</button>
+        <p id="status" role="status">Met je muis of touchscreen kun je meteen tekenen.</p>
+        <ol>
+          <li>Houd ��n hand in beeld</li>
+          <li>Wijs naar de plek waar je wilt tekenen</li>
+          <li>Knijp om te tekenen en laat los om te stoppen</li>
+        </ol>
+        <p class="privacy">Je camerabeelden blijven op je apparaat. Handherkenning met <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
