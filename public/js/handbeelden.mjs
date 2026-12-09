@@ -12,7 +12,9 @@ export function startHandbeelden(video, ontvangst, foutMelding, tempoMelding) {
   let vorigeVideoTijd = -1;
   let vorigeFrame = 0;
   let vorigeStart = -Infinity;
-  let beeldBreedte = Math.min(480, video.videoWidth);
+  let laatsteBeeldTijd = -Infinity;
+  let laatsteVerstuurdeBeeld = -1;
+  let beeldBreedte = Math.min(320, video.videoWidth);
   let kosten = 0;
   let metingen = 0;
   const videoframes = typeof video.requestVideoFrameCallback === "function";
@@ -55,9 +57,10 @@ export function startHandbeelden(video, ontvangst, foutMelding, tempoMelding) {
 
     bezig = false;
     ontvangst(punten, nu);
+    verstuurLaatste(Math.max(nu, laatsteBeeldTijd));
   }
 
-  async function nieuwBeeld(nu, info) {
+  function nieuwBeeld(nu, info) {
     if (gestopt) return;
     planBeeld();
     if (video.readyState < 2 || video.currentTime === vorigeVideoTijd) return;
@@ -66,7 +69,16 @@ export function startHandbeelden(video, ontvangst, foutMelding, tempoMelding) {
     cameraTeller.tel(frame && vorigeFrame ? Math.max(1, frame - vorigeFrame) : 1);
     vorigeFrame = frame || 0;
     ontvangtCamera = true;
-    if (bezig || (!worker && !reserveModel) || nu - vorigeStart < 27) return;
+    laatsteBeeldTijd = nu;
+    verstuurLaatste(nu);
+  }
+
+  // Pak meteen het nieuwste beeld zodra de worker weer vrij is
+  async function verstuurLaatste(nu) {
+    if (gestopt || bezig || (!worker && !reserveModel)) return;
+    if (laatsteVerstuurdeBeeld === vorigeVideoTijd || nu - vorigeStart < 25) return;
+
+    laatsteVerstuurdeBeeld = vorigeVideoTijd;
     bezig = true;
     vorigeStart = nu;
 

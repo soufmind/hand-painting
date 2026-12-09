@@ -86,7 +86,7 @@ test("De resolutie gaat alleen omlaag als het meten te lang duurt", async () => 
   const { meetBreedte } = await import("../public/js/tempo.mjs");
   assert.equal(meetBreedte(480, 18), 480);
   assert.equal(meetBreedte(480, 34), 408);
-  assert.equal(meetBreedte(321, 50), 320);
+  assert.equal(meetBreedte(225, 50), 224);
 });
 
 test("Het scherm tekent tussen twee metingen door zonder voorbij de vinger te gaan", async () => {

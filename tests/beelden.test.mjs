@@ -54,6 +54,7 @@ test("De worker verwerkt maar één camerabeeld tegelijk en stopt netjes", async
     assert.deepEqual(worker.berichten, ["start", "beeld"]);
 
     worker.antwoord({ soort: "meting", punten: [{ x: 0.2 }] });
+    await Promise.resolve();
     video.currentTime = 0.116;
     await volgende(116, { presentedFrames: 3 });
     assert.deepEqual(worker.berichten, ["start", "beeld", "beeld"]);

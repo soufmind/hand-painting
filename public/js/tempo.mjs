@@ -21,7 +21,7 @@ export function maakTeller(startTijd) {
 }
 
 export function meetBreedte(huidigeBreedte, verwerkingstijd) {
-  const laagste = 320;
+  const laagste = 224;
   if (verwerkingstijd < 32 || huidigeBreedte <= laagste) return huidigeBreedte;
   return Math.max(laagste, Math.round(huidigeBreedte * 0.85));
 }
