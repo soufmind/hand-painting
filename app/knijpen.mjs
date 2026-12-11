@@ -1,4 +1,8 @@
-// Meet de vingers en reken uit waar de pen hoort te staan
+// Knijpen begint eerder dan loslaten zodat de pen niet knippert
+const knijpGrens = 0.31;
+const loslaatGrens = 0.43;
+const kleinsteStreek = 0.016;
+
 // Meet de afstand met dezelfde schaal voor beide kanten van het camerabeeld
 function afstand(a, b, verhouding) {
   return Math.hypot((a.x - b.x) * verhouding, a.y - b.y);
@@ -10,7 +14,10 @@ function begrens(getal) {
 
 export function leesVingers(punten, breedteVerhouding, wasDicht) {
   if (!punten || !Number.isFinite(breedteVerhouding) || breedteVerhouding <= 0) return null;
-  const [pols, duim, wijsvinger, middelknokkel] = [punten[0], punten[4], punten[8], punten[9]];
+  const pols = punten[0];
+  const duim = punten[4];
+  const wijsvinger = punten[8];
+  const middelknokkel = punten[9];
 
   for (const punt of [pols, duim, wijsvinger, middelknokkel]) {
     if (!punt || !Number.isFinite(punt.x) || !Number.isFinite(punt.y)) return null;
@@ -22,8 +29,8 @@ export function leesVingers(punten, breedteVerhouding, wasDicht) {
   // Deel door de grootte van de palm zodat dichtbij en verder weg beide werken
   const ruimte = afstand(wijsvinger, duim, breedteVerhouding) / palm;
 
-  // Loslaten heeft wat meer ruimte nodig zodat een stille hand niet blijft klikken
-  const dicht = ruimte <= (wasDicht ? 0.43 : 0.31);
+  const grens = wasDicht ? loslaatGrens : knijpGrens;
+  const dicht = ruimte <= grens;
 
   // Spiegel links en rechts zoals in het voorbeeld van de webcam
   const x = begrens((1 - wijsvinger.x - 0.08) / 0.84);
@@ -66,10 +73,10 @@ export function plekTijdensKnijpen(lijn, vinger) {
   const dy = vinger.y - lijn.startVinger.y;
 
   // De pen blijft staan tot de wijsvinger echt beweegt
-  if (Math.hypot(dx, dy) >= 0.016) lijn.beweegt = true;
+  if (Math.hypot(dx, dy) >= kleinsteStreek) lijn.beweegt = true;
   if (!lijn.beweegt) return lijn.startPlek;
 
-  // Meet vanaf de knijp zodat de beweging van het knijpen niet meetelt
+  // Meet vanaf de start zodat knijpen zelf geen streep maakt
   return {
     x: begrens(lijn.startPlek.x + dx),
     y: begrens(lijn.startPlek.y + dy),
