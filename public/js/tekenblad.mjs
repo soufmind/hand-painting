@@ -87,7 +87,7 @@ export function maakTekenblad(canvas, bijWijziging) {
         const url = URL.createObjectURL(png);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "luchtinkt.png";
+        link.download = "hand-painting.png";
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, "image/png");

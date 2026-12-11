@@ -1,4 +1,4 @@
-# Luchtinkt
+# Hand Painting
 
 Teken met je hand voor de webcam. Beweeg je wijsvinger om te richten. Knijp je duim en wijsvinger samen om te tekenen en laat los om te stoppen. Je kunt ook tekenen met een muis of touchscreen.
 
@@ -32,7 +32,7 @@ Draai `npm test` om de tests te starten.
 
 ## Vloeiend tekenen
 
-MediaPipe rekent waar mogelijk in een aparte worker en probeert de GPU eerst. Als die route niet werkt gebruikt Luchtinkt een reservepad. De camera wordt gevraagd om 30 beelden per seconde. Op een druk apparaat worden oude beelden niet in een rij gezet. Het tekenblad werkt de aanwijzer bij op het tempo van het scherm. Naast de camera zie je het gemeten tempo van de camera, de handherkenning en het scherm. De drie waarden kunnen verschillen.
+MediaPipe rekent waar mogelijk in een aparte worker en probeert de GPU eerst. Als die route niet werkt gebruikt Hand Painting een reservepad. De camera wordt gevraagd om 30 beelden per seconde. Op een druk apparaat worden oude beelden niet in een rij gezet. Het tekenblad werkt de aanwijzer bij op het tempo van het scherm. Naast de camera zie je het gemeten tempo van de camera, de handherkenning en het scherm. De drie waarden kunnen verschillen.
 
 ## Bronnen en privacy
 
